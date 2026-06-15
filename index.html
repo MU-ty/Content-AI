@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ContentLoop AI — 内容循环生成器</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#fafaf9;--bg-card:#fff;--bg-subtle:#f5f5f4;--border:#e7e5e4;
+  --border-light:#f0efed;--text:#1c1917;--text-secondary:#78716c;
+  --text-tertiary:#a8a29e;--accent:#6b5ce7;--accent-light:#ede9fe;
+  --accent-glow:rgba(107,92,231,0.12);--green:#10b981;--green-bg:#ecfdf5;
+  --amber:#f59e0b;--amber-bg:#fffbeb;--shadow-sm:0 1px 2px rgba(0,0,0,.04);
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:0 4px 6px rgba(0,0,0,.04),0 2px 4px rgba(0,0,0,.03);
+  --shadow-lg:0 10px 25px rgba(0,0,0,.06),0 4px 10px rgba(0,0,0,.03);
+  --radius-sm:6px;--radius:10px;--radius-lg:16px;--radius-xl:20px;
+  --font-sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+}
+html{font-size:16px;-webkit-font-smoothing:antialiased}
+body{font-family:var(--font-sans);background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh;overflow-x:hidden}
+h1{font-size:2rem;font-weight:700;letter-spacing:-0.03em;line-height:1.2}
+h2{font-size:1.35rem;font-weight:650;letter-spacing:-0.02em;line-height:1.3}
+h3{font-size:1.05rem;font-weight:600;letter-spacing:-0.01em;line-height:1.4}
+
+.app{max-width:1280px;margin:0 auto;padding:0 32px}
+@media(max-width:768px){.app{padding:0 16px}}
+
+.nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0;border-bottom:1px solid var(--border);position:sticky;top:0;background:rgba(250,250,249,.85);backdrop-filter:blur(12px);z-index:100}
+.nav-brand{display:flex;align-items:center;gap:10px}
+.nav-logo{width:34px;height:34px;border-radius:var(--radius-sm);background:linear-gradient(135deg,#6b5ce7,#8b7cf0);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:1rem}
+.nav-name{font-weight:650;font-size:1.05rem;letter-spacing:-0.02em}
+.nav-actions{display:flex;align-items:center;gap:12px}
+.nav-avatar{width:32px;height:32px;border-radius:50%;background:var(--accent-light);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:600}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:var(--radius-sm);font-size:.875rem;font-weight:550;border:none;cursor:pointer;transition:all .15s ease;font-family:var(--font-sans);letter-spacing:-0.01em;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(107,92,231,.25),0 0 0 0 var(--accent-glow)}
+.btn-primary:hover{background:#5a4ed6;box-shadow:0 2px 8px rgba(107,92,231,.3),0 0 0 4px var(--accent-glow);transform:translateY(-1px)}
+.btn-secondary{background:var(--bg-subtle);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{background:var(--border);border-color:var(--text-tertiary)}
+.btn-ghost{background:transparent;color:var(--text-secondary);padding:8px 12px}
+.btn-ghost:hover{background:var(--bg-subtle);color:var(--text)}
+.btn-sm{padding:6px 12px;font-size:.8rem}
+.btn-lg{padding:14px 28px;font-size:.95rem;border-radius:var(--radius)}
+
+.hero{padding:48px 0 32px}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:100px;background:var(--accent-light);color:var(--accent);font-size:.78rem;font-weight:550;margin-bottom:20px}
+.hero-badge-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.hero h1{margin-bottom:8px}
+.hero p{color:var(--text-secondary);font-size:1.05rem;max-width:560px}
+
+.input-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px;box-shadow:var(--shadow);margin-top:24px;transition:box-shadow .2s ease}
+.input-card:focus-within{box-shadow:var(--shadow-lg),0 0 0 3px var(--accent-glow);border-color:var(--accent)}
+.input-card-header{margin-bottom:16px}
+.input-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.input-grid-full{grid-column:1/-1}
+@media(max-width:640px){.input-grid{grid-template-columns:1fr}}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-label{font-size:.8rem;font-weight:550;color:var(--text-secondary)}
+.form-input,.form-select,.form-textarea{padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:.875rem;font-family:var(--font-sans);color:var(--text);background:var(--bg-subtle);transition:all .15s ease;outline:none;resize:vertical}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--accent);background:var(--bg-card);box-shadow:0 0 0 3px var(--accent-glow)}
+.form-textarea{min-height:90px}
+.form-select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2378716c' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px}
+.platform-chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border-radius:100px;border:1.5px solid var(--border);background:var(--bg-card);font-size:.8rem;font-weight:500;cursor:pointer;transition:all .15s ease;user-select:none}
+.chip:hover{border-color:var(--text-tertiary)}
+.chip.active{border-color:var(--accent);background:var(--accent-light);color:var(--accent);font-weight:550}
+.chip-icon{font-size:1rem}
+.input-actions{display:flex;align-items:center;gap:12px;margin-top:20px}
+.count-badge{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:100px;background:var(--bg-subtle);font-size:.78rem;color:var(--text-secondary);font-weight:500}
+.count-badge strong{color:var(--text);font-size:.85rem}
+
+.generating-overlay{display:none;padding:48px 0}
+.generating-overlay.visible{display:block;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.gen-inner{max-width:480px;margin:0 auto;text-align:center}
+.gen-spinner{width:48px;height:48px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--accent);animation:spin .8s linear infinite;margin:0 auto 20px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.gen-steps{display:flex;flex-direction:column;gap:6px;margin-top:20px;text-align:left}
+.gen-step{display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:var(--radius-sm);font-size:.85rem;color:var(--text-tertiary);transition:all .25s ease}
+.gen-step.done{color:var(--green);background:var(--green-bg)}
+.gen-step.active{color:var(--text);background:var(--bg-subtle);font-weight:500}
+.gen-step-icon{font-size:.95rem;width:22px;text-align:center;flex-shrink:0}
+
+.results-section{padding:20px 0 60px;display:none}
+.results-section.visible{display:block;animation:fadeIn .4s ease}
+.results-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.results-stats{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.stat-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow-sm);min-width:140px}
+.stat-icon{width:38px;height:38px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:1.1rem}
+.stat-icon.purple{background:var(--accent-light);color:var(--accent)}
+.stat-icon.green{background:var(--green-bg);color:var(--green)}
+.stat-icon.amber{background:var(--amber-bg);color:var(--amber)}
+.stat-value{font-size:1.3rem;font-weight:700;letter-spacing:-0.02em;line-height:1}
+.stat-label{font-size:.72rem;color:var(--text-tertiary);margin-top:2px}
+
+.scripts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}
+@media(max-width:420px){.scripts-grid{grid-template-columns:1fr}}
+.script-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:22px;box-shadow:var(--shadow-sm);cursor:pointer;transition:all .18s ease;position:relative}
+.script-card:hover{box-shadow:var(--shadow-md);border-color:var(--text-tertiary);transform:translateY(-2px)}
+.script-card-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+.script-number{font-size:.7rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}
+.script-platforms{display:flex;gap:4px}
+.script-platform-tag{padding:3px 8px;border-radius:100px;font-size:.68rem;font-weight:550}
+.script-platform-tag.douyin{background:#fef2f2;color:#dc2626}
+.script-platform-tag.xiaohongshu{background:#fdf2f8;color:#db2777}
+.script-platform-tag.bilibili{background:#eff6ff;color:#2563eb}
+.script-platform-tag.all{background:var(--accent-light);color:var(--accent)}
+.script-card h4{font-size:.92rem;font-weight:600;margin-bottom:6px;line-height:1.35;letter-spacing:-0.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.script-hook{font-size:.8rem;color:var(--text-secondary);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:14px}
+.script-meta{display:flex;align-items:center;gap:12px;font-size:.72rem;color:var(--text-tertiary)}
+.script-meta-item{display:flex;align-items:center;gap:4px}
+.script-expand{position:absolute;right:16px;bottom:16px;width:28px;height:28px;border-radius:50%;background:var(--bg-subtle);display:flex;align-items:center;justify-content:center;color:var(--text-tertiary);font-size:.75rem;transition:all .15s ease}
+.script-card:hover .script-expand{background:var(--accent-light);color:var(--accent)}
+
+.detail-overlay{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:200;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);display:none;align-items:flex-start;justify-content:center;padding:40px 20px;overflow-y:auto}
+.detail-overlay.visible{display:flex}
+.detail-panel{background:var(--bg-card);border-radius:var(--radius-xl);width:100%;max-width:720px;box-shadow:0 20px 60px rgba(0,0,0,.15);position:relative;padding:32px;animation:slideUp .25s ease}
+@keyframes slideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.detail-close{position:absolute;top:16px;right:16px;width:32px;height:32px;border-radius:50%;background:var(--bg-subtle);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:var(--text-secondary);transition:all .15s ease}
+.detail-close:hover{background:var(--border);color:var(--text)}
+.detail-platforms{display:flex;gap:6px;margin-bottom:16px}
+.detail-number{font-size:.75rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.detail-title{font-size:1.25rem;font-weight:700;letter-spacing:-0.02em;margin-bottom:24px;line-height:1.3}
+.detail-section{margin-bottom:20px}
+.detail-section h4{font-size:.75rem;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--text-tertiary);margin-bottom:8px}
+.detail-text{font-size:.9rem;line-height:1.7;color:var(--text);background:var(--bg-subtle);padding:16px;border-radius:var(--radius);border:1px solid var(--border-light)}
+.detail-variant{background:var(--bg-subtle);border:1px solid var(--border-light);border-radius:var(--radius);padding:16px;margin-bottom:10px}
+.detail-variant-header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.detail-variant-text{font-size:.85rem;line-height:1.65;color:var(--text-secondary)}
+.detail-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
+.detail-tag{padding:4px 10px;border-radius:100px;font-size:.72rem;background:var(--bg-subtle);border:1px solid var(--border);color:var(--text-secondary)}
+
+.toast-container{position:fixed;top:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:12px 18px;box-shadow:var(--shadow-lg);font-size:.85rem;font-weight:500;animation:slideIn .25s ease;display:flex;align-items:center;gap:8px;max-width:380px}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+.toast.success{border-left:3px solid var(--green)}
+
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+@media(max-width:768px){h1{font-size:1.5rem}.hero{padding:32px 0 20px}.input-card{padding:20px}.scripts-grid{grid-template-columns:1fr}.detail-panel{padding:20px}}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <nav class="nav">
+    <div class="nav-brand"><div class="nav-logo">L</div><span class="nav-name">ContentLoop</span></div>
+    <div class="nav-actions"><button class="btn btn-ghost btn-sm" onclick="showHistory()">📋 历史项目</button><div class="nav-avatar">U</div></div>
+  </nav>
+
+  <section class="hero" id="heroSection">
+    <div class="hero-badge"><span class="hero-badge-dot"></span> AI 内容工作流</div>
+    <h1>一个产品 → 10条可拍方案</h1>
+    <p>输入你的产品、选题或灵感，AI 自动生成适配抖音 / 小红书 / B站的多版本视频脚本，附带钩子、结构和分镜建议。</p>
+
+    <div class="input-card" id="inputCard">
+      <div class="input-card-header"><h3>🎬 新建内容项目</h3><p style="font-size:.82rem;color:var(--text-tertiary)">填写以下信息，AI 将为你生成 10 条结构化视频脚本</p></div>
+      <div class="input-grid">
+        <div class="form-group"><label class="form-label">产品 / 选题名称</label><input class="form-input" id="productName" placeholder="例：便携挂烫机、防晒霜测评…" value="便携挂烫机"></div>
+        <div class="form-group"><label class="form-label">内容类型</label><select class="form-select" id="contentType"><option value="product">带货种草</option><option value="review">测评对比</option><option value="tutorial">教程干货</option><option value="vlog">Vlog 叙事</option><option value="drama">剧情带货</option></select></div>
+        <div class="form-group input-grid-full"><label class="form-label">核心卖点 / 关键词（逗号分隔）</label><input class="form-input" id="keywords" placeholder="例：小巧便携、30秒出蒸汽、不伤面料…" value="小巧便携,30秒出蒸汽,不伤面料,差旅必备,高颜值"></div>
+        <div class="form-group input-grid-full"><label class="form-label">补充说明（可选）</label><textarea class="form-textarea" id="notes" placeholder="目标受众、竞品参考、品牌调性、特别需求…"></textarea></div>
+      </div>
+      <div class="form-group" style="margin-bottom:8px"><label class="form-label">目标平台</label>
+        <div class="platform-chips" id="platformChips">
+          <span class="chip active" data-platform="all"><span class="chip-icon">🔄</span> 全平台适配</span>
+          <span class="chip" data-platform="douyin"><span class="chip-icon">🎵</span> 抖音</span>
+          <span class="chip" data-platform="xiaohongshu"><span class="chip-icon">📕</span> 小红书</span>
+          <span class="chip" data-platform="bilibili"><span class="chip-icon">📺</span> B站</span>
+        </div>
+      </div>
+      <div class="input-actions">
+        <button class="btn btn-primary btn-lg" id="generateBtn" onclick="startGeneration()">⚡ 生成 10 条脚本</button>
+        <span class="count-badge">预计生成 <strong>10</strong> 条方案，约 <strong>3,200</strong> 字</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="generating-overlay" id="generatingOverlay">
+    <div class="gen-inner">
+      <div class="gen-spinner"></div>
+      <h3 style="margin-bottom:4px">AI 正在为你生成内容…</h3>
+      <p style="color:var(--text-secondary);font-size:.88rem">分析产品卖点 → 匹配平台算法偏好 → 生成结构化脚本</p>
+      <div class="gen-steps" id="genSteps">
+        <div class="gen-step active" id="genStep0"><span class="gen-step-icon">⏳</span> 提取核心卖点与目标人群画像</div>
+        <div class="gen-step" id="genStep1"><span class="gen-step-icon">○</span> 匹配平台算法偏好与热门话题</div>
+        <div class="gen-step" id="genStep2"><span class="gen-step-icon">○</span> 生成差异化脚本（钩子 - 结构 - 结尾）</div>
+        <div class="gen-step" id="genStep3"><span class="gen-step-icon">○</span> 适配多平台风格，补充分镜建议</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="results-section" id="resultsSection">
+    <div class="results-header">
+      <div><h2 style="margin-bottom:2px">📋 生成结果</h2><p style="color:var(--text-secondary);font-size:.85rem" id="resultsSubtitle"></p></div>
+      <div style="display:flex;gap:8px"><button class="btn btn-secondary btn-sm" onclick="regenerate()">🔄 重新生成</button><button class="btn btn-primary btn-sm" onclick="exportAll()">📥 导出全部</button></div>
+    </div>
+    <div class="results-stats" id="resultsStats"></div>
+    <div class="scripts-grid" id="scriptsGrid"></div>
+  </div>
+</div>
+
+<div class="detail-overlay" id="detailOverlay"><div class="detail-panel" id="detailPanel"></div></div>
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Mock data as JSON, loaded at runtime -->
+<script id="mockData" type="application/json">[{"id":1,"title":"「出门救星」3秒出蒸汽，出差党必入的便携挂烫机","hook":"出差行李箱里衣服全是褶？到了酒店发现没有熨斗？这个东西3秒钟解决问题。","structure":"痛点引入(5s) → 产品出场(5s) → 功能演示(15s) → 效果对比(8s) → 促单(5s)","fullScript":"【0-5s 钩子】\n画面：行李箱打开，衣服皱巴巴塞在里面。博主叹气。\n文案：「出差最崩溃的不是延误，是打开箱子发现衬衫像咸菜。」\n\n【5-10s 产品引入】\n画面：从包里掏出一个手掌大小的挂烫机。\n文案：「这个东西只有我手掌大，但30秒就能烫平一件衬衫。」\n\n【10-25s 功能展示】\n画面：加水→开机→蒸汽喷出→熨衣服，加快节奏剪辑。\n文案：「加一丢丢水，开机3秒出蒸汽，一滑就平。不挑面料，真丝也能用。」\n\n【25-33s 效果对比】\n画面：分屏对比，左边皱巴巴vs右边平整如新。\n文案：「你看这个对比，左边是刚拿出来的，右边是烫了不到半分钟的。」\n\n【33-38s 促单】\n画面：产品特写+价格标签弹出。\n文案：「一杯奶茶的价格，从此出差再也不用穿咸菜。链接在左下角。快来买买买！」","platforms":["douyin","xiaohongshu","bilibili"],"variants":[{"platform":"douyin","text":"快节奏剪辑版：开场即痛点，3秒内抓注意力。加入热门BGM「Money」变奏。结尾加「快来买买买」促单话术。"},{"platform":"xiaohongshu","text":"图文+短视频混合版：封面用before/after对比图。正文以「差旅好物」清单体呈现，配4张使用场景图。语气更软：「真的绝了姐妹们」。"},{"platform":"bilibili","text":"加长版：开头加15s「差旅翻包」引子，中间插入同类产品横评对比，结尾加「到底值不值得买」总结。弹幕互动友好。"}],"tags":["痛点激发","对比带货","差旅场景"],"duration":"35-40s","difficulty":"简单"},{"id":2,"title":"挂烫机怎么选？百元以内我只推荐这一个","hook":"挂烫机从几十到几百都有，但百元以内的，我测了6款，最后只留了它。","structure":"测评引入(8s) → 横评对比(18s) → 核心优势(10s) → 购买建议(5s)","fullScript":"【0-8s 钩子】\n画面：桌上摆一排挂烫机，博主出镜。\n文案：「百元以内挂烫机到底能不能买？我花了两周测了6款，今天说真话。」\n\n【8-26s 横评】\n画面：快速切换各款挂烫机的出蒸汽速度和熨烫效果。\n文案：「这3款出蒸汽要等20秒以上，直接pass。这款水箱太小，烫一件就得加水。这两款熨烫效果还行，但这款最轻，出差带着完全没负担。」\n\n【26-36s 核心优势】\n画面：特写展示选中的挂烫机。\n文案：「重点来了——30秒出蒸汽、水箱够烫一件衬衫、折叠后跟手机差不多大，89块钱。」\n\n【36-41s 结尾】\n画面：博主摊手笑。\n文案：「所以别再问我百元以内买什么了，就这个。链接放评论区了。」","platforms":["douyin","xiaohongshu","bilibili"],"variants":[{"platform":"douyin","text":"加入「测了6款只留一款」作为封面大字。节奏紧凑，用快剪+数据字幕条强化信任感。"},{"platform":"xiaohongshu","text":"封面放6款产品的「全家福」照片。正文以测评表格呈现：出蒸汽速度/水箱容量/重量/价格。强调「自费测评、无广」。"},{"platform":"bilibili","text":"展开完整测评过程，每款产品单独展示。加入「实验室」风格片头。评论区置顶购买链接和测评数据表。"}],"tags":["测评对比","信任背书","性价比"],"duration":"38-42s","difficulty":"中等"},{"id":3,"title":"别再用酒店的熨斗了！看看这个折叠挂烫机有多方便","hook":"酒店熨斗有多脏你知道吗？而且有些酒店根本没有。出差党自救指南来了。","structure":"恐惧唤醒(6s) → 场景代入(8s) → 产品展示(15s) → 效果验证(8s) → 下单引导(5s)","fullScript":"【0-6s 钩子】\n画面：酒店熨斗特写，表面有污渍，配警觉BGM。\n文案：「酒店的公用熨斗，你永远不知道上一个人用它熨过什么。」\n\n【6-14s 场景】\n画面：博主在酒店房间，打开行李箱，衣服全是褶皱，焦虑表情。\n文案：「更要命的是，有些快捷酒店压根没有熨斗。明天就要见客户，衣服全是褶怎么办？」\n\n【14-29s 产品展示】\n画面：掏出折叠挂烫机，展开、加水、开机一气呵成。\n文案：「所以我每次出差都带着它。就这么大，比充电宝厚一点。自带小水箱，USB充电，哪里都能用。」\n\n【29-37s 效果验证】\n画面：快速熨烫展示，褶皱变平整。\n文案：「看，几下就平了。真丝的、棉的、麻的，都不挑。」\n\n【37-42s 下单引导】\n画面：产品+链接弹出。\n文案：「经常出差的姐妹，这个真的可以冲。左下角，快点快点！」","platforms":["douyin","xiaohongshu"],"variants":[{"platform":"douyin","text":"节奏明快，恐惧唤醒+产品拯救的经典结构。用「快点快点」作为促单记忆点。"},{"platform":"xiaohongshu","text":"以「差旅避坑」为话题切入点。封面标题：「出差住酒店千万别用这个！」营造好奇心。正文讲故事+产品推荐。"}],"tags":["恐惧唤醒","场景代入","差旅场景"],"duration":"40-45s","difficulty":"简单"},{"id":4,"title":"颜值党狂喜！这挂烫机放桌上就是个装饰品","hook":"我买它的时候完全没指望它能熨衣服——因为它长得太好看了。","structure":"颜值吸引(5s) → 开箱展示(10s) → 功能惊喜(15s) → 多场景展示(8s) → 下单引导(5s)","fullScript":"【0-5s 钩子】\n画面：挂烫机放在梳妆台上，旁边是化妆品，毫无违和感。\n文案：「一开始我买它，纯粹是因为它好看。但用了一次之后……真香。」\n\n【5-15s 开箱】\n画面：开箱到产品特写，展示颜色、质感、折叠设计。\n文案：「你看这个磨砂质感，这个莫兰迪色系，放在桌上根本不像个电器，像个装饰品。」\n\n【15-30s 功能惊喜】\n画面：实际熨烫演示。\n文案：「但它的本事不只是好看。30秒出汽，蒸汽又大又均匀，一件T恤两分钟搞定。重点是——用完了直接折叠塞抽屉，不用在墙上挂一个丑丑的架子。」\n\n【30-38s 多场景】\n画面：宿舍场景、办公室场景、出差场景快速切换。\n文案：「学生党放宿舍、上班族放办公室、出差放行李箱，完全不占地。」\n\n【38-43s 结尾】\n画面：产品美颜特写+价格标签。\n文案：「几十块钱，颜值和实力都在线。女生闭眼冲，链接在这里！快来买买买！」","platforms":["douyin","xiaohongshu"],"variants":[{"platform":"douyin","text":"强调「颜值+实力」双卖点。用「真香」梗作为情绪转折。结尾快速促单。"},{"platform":"xiaohongshu","text":"封面用产品的高颜值场景图。正文以「高颜值好物」为主题，强调「桌面美学」+实用。加入「ins风」「莫兰迪」等关键词。"}],"tags":["颜值营销","开箱种草","女性向"],"duration":"40-45s","difficulty":"简单"},{"id":5,"title":"30秒拯救面试穿搭 | 学生党必备的挂烫机","hook":"明天面试，衬衫全是褶子怎么办？别慌，30秒帮你搞定。","structure":"焦虑场景(5s) → 解决方案(5s) → 操作展示(18s) → 效果展示(5s) → 场景延伸(5s)","fullScript":"【0-5s】\n画面：学生宿舍，面试前一晚，从衣柜翻出皱巴巴的衬衫，博主崩溃。\n文案：「明早8点面试，现在发现衬衫皱成抹布，怎么办！」\n\n【5-10s】\n画面：掏出挂烫机，特写。\n文案：「还好我有这个——巴掌大的挂烫机，宿舍党神器。」\n\n【10-28s】\n画面：快速加水→开机→熨衣，加速播放。\n文案：「30秒出蒸汽，顺着衣服一拉就平。不用挂烫板，不用等。寝室熄灯了也能用，充电宝就能供电。」\n\n【28-33s】\n画面：平整衬衫上身，博主自信出门。\n文案：「看，跟干洗店拿回来的一样。面试稳了。」\n\n【33-38s】\n画面：延伸场景——上课、约会、拍毕业照。\n文案：「不只是面试，平时上课约会拍照，有它随时体面。几十块买四年方便，学弟学妹冲！」","platforms":["douyin","bilibili"],"variants":[{"platform":"douyin","text":"面向大学生人群，用「面试」「寝室」等场景切入。节奏轻快，加校园生活BGM。"},{"platform":"bilibili","text":"标题：「【学生党必备】宿舍神器！30秒拯救面试穿搭」。开头加弹幕互动：「弹幕告诉我你们宿舍能用熨斗吗」。结尾加性价比分析。"}],"tags":["学生群体","场景营销","性价比"],"duration":"35-40s","difficulty":"简单"},{"id":6,"title":"做了10年服装生意，告诉你挂烫机怎么挑不踩坑","hook":"做服装十几年，用过的挂烫机不下20台。今天告诉你三个选购标准，照着买不踩坑。","structure":"专家身份建立(8s) → 三个标准(22s) → 产品推荐(10s) → 互动引导(5s)","fullScript":"【0-8s 钩子】\n画面：服装店背景，博主整理衣服，老练感。\n文案：「做了十几年服装生意，用过的挂烫机能堆满一个仓库。今天告诉你业内人怎么选挂烫机。」\n\n【8-30s 三个标准】\n画面：挂烫机特写+字幕条列出三个标准。\n文案：「第一看出蒸汽速度——超过1分钟才出汽的直接pass，最佳是30秒以内。第二看蒸汽量——必须够大够均匀，不然反复熨浪费时间。第三看便携性——能折叠、能USB供电的才是真方便。按这三个标准筛，百元以内能留下来的不超过3款。」\n\n【30-40s 产品推荐】\n画面：拿出推荐的挂烫机。\n文案：「我店里现在用的就是这款，30秒出汽、蒸汽量大、折叠后放包里——89块。链接放评论区了。」\n\n【40-45s 互动】\n画面：博主对镜头挥手。\n文案：「还有什么选购问题评论区问我，看到都会回。点个关注，下期教你怎么熨真丝不伤面料。」","platforms":["douyin","bilibili"],"variants":[{"platform":"douyin","text":"专家人设+干货输出。用「10年服装人」建立信任，三条标准简洁有力。"},{"platform":"bilibili","text":"标题：「【硬核】做了10年服装生意，挂烫机选购指南」。完整展开每条标准+背后的原理。结尾做下期预告引导关注。"}],"tags":["专家人设","干货输出","信任背书"],"duration":"42-48s","difficulty":"中等"},{"id":7,"title":"真的不是智商税！这个挂烫机我用了半年才敢推荐","hook":"挂烫机到底是不是智商税？这个我用了整整半年，今天说真话。","structure":"质疑回应(8s) → 长期使用感受(20s) → 优缺点坦诚(10s) → 购买建议(5s)","fullScript":"【0-8s 钩子】\n画面：挂烫机放在生活场景中，有使用痕迹。\n文案：「很多人问我挂烫机是不是智商税。今天我不卖关子——这个我用了整整半年，优缺点一起说。」\n\n【8-28s 使用感受】\n画面：不同场景下的使用片段（出差、日常、紧急情况）。\n文案：「先说好的——真的方便。出差带着它再也没穿过皱衣服；早上起晚了，30秒烫好衬衫出门；比传统熨斗轻太多，不用熨衣板。半年了蒸汽量一点没衰减。」\n\n【28-38s 坦诚缺点】\n画面：展示水箱大小。\n文案：「缺点也很明显——水箱不大，烫两件就得加水。但说实话，日常用完全够了。毕竟人家主打的是便携，不是干洗店。」\n\n【38-43s 结尾】\n画面：博主真诚看镜头。\n文案：「总结一下：如果你经常出差/住宿舍/嫌弃传统熨斗麻烦，它绝对值。如果你家已经有落地挂烫机，那没必要换。理性和草，理性消费。」","platforms":["douyin","xiaohongshu","bilibili"],"variants":[{"platform":"douyin","text":"真诚人设+长期使用背书。用「优缺点一起说」建立信任。结尾「理性和草」金句。"},{"platform":"xiaohongshu","text":"标题：「挂烫机智商税？用了半年的人说真话」。正文分「优点」「缺点」「适合谁」三个板块。配使用半年前后对比图。"},{"platform":"bilibili","text":"标题：「【长期使用报告】挂烫机用了半年，它还值得买吗？」。展开使用数据+场景，加入弹幕互动环节。"}],"tags":["真诚种草","优缺点坦诚","长期使用"],"duration":"40-45s","difficulty":"中等"},{"id":8,"title":"挑战用挂烫机熨10件衣服，看需要多久","hook":"用挂烫机熨10件衣服到底要多久？我今天掐表实测，结果让我震惊。","structure":"挑战引入(6s) → 实测过程(20s) → 结果揭晓(8s) → 与传统方式对比(8s) → 结论(5s)","fullScript":"【0-6s 钩子】\n画面：10件皱衣服排成一排，博主拿挂烫机+计时器出镜。\n文案：「挑战用这个巴掌大的挂烫机，熨完10件衣服要多久？计时开始！」\n\n【6-26s 实测】\n画面：快节奏剪辑，一件接一件熨烫，画面上有计时器在跳动。\n文案：无配音，纯画面+计时器+BGM，有节奏感的剪辑。\n\n【26-34s 结果】\n画面：计时器停止，10件衣服全部平整挂好。\n文案：「总共用时12分38秒！平均一件不到1分半。中途加了一次水。」\n\n【34-42s 对比】\n画面：分屏——传统熨斗+熨衣板 vs 挂烫机的使用对比。\n文案：「同样的10件衣服，传统熨斗至少要25分钟，还要搬出熨衣板。挂烫机直接省了一半时间。」\n\n【42-47s 结论】\n画面：博主比赞。\n文案：「小身材大能量，真不是吹的。省下的时间够拍两条视频了。」","platforms":["douyin","bilibili"],"variants":[{"platform":"douyin","text":"挑战类内容天然适合抖音。快节奏剪辑+计时器+结果揭晓，符合抖音用户观看习惯。"},{"platform":"bilibili","text":"标题：「【实测】10件衣服挑战！挂烫机到底有多快？」。完整展示过程+数据，加入传统vs现代的效率对比图。弹幕投票互动。"}],"tags":["挑战实测","效率对比","数据说话"],"duration":"45-50s","difficulty":"中等"},{"id":9,"title":"带娃妈妈必备！3分钟搞定全家的衣服","hook":"带娃已经够累了，我不想再花半小时熨衣服。这个东西3分钟帮我搞定全家人的衣服。","structure":"妈妈痛点(8s) → 产品解决(15s) → 效率展示(12s) → 安全说明(5s) → 推荐(5s)","fullScript":"【0-8s 钩子】\n画面：家里有娃的忙碌场景，一堆待熨的衣服。博主（宝妈）一脸疲惫。\n文案：「当妈的都知道，带娃已经很累了。看到一堆要熨的衣服，真的想死。」\n\n【8-23s 产品解决】\n画面：拿出挂烫机，操作给观众看。\n文案：「直到我发现了这个——3分钟搞定全家人的衣服。不用搬熨衣板，不用等预热，娃在旁边玩也不怕。」\n\n【23-35s 效率展示】\n画面：快速熨烫多件衣服，小孩在旁边玩耍。\n文案：「趁娃看动画片的功夫，衬衫、裙子、娃的小校服，全搞定。小巧到可以藏在柜子里，不会被娃翻出来当玩具。」\n\n【35-40s 安全说明】\n画面：展示防干烧和自动断电功能。\n文案：「而且有防干烧和自动断电，不用担心安全问题。当妈的安心最重要。」\n\n【40-45s 推荐】\n画面：博主对着镜头真诚推荐。\n文案：「所有带娃的妈妈，这个真的能让你每天多睡10分钟。闭眼入！快来买买买！」","platforms":["douyin","xiaohongshu"],"variants":[{"platform":"douyin","text":"宝妈人设+真实家庭场景。强调「省时间」「安全」两个核心卖点。用「多睡10分钟」作为情感钩子。"},{"platform":"xiaohongshu","text":"标题：「宝妈必备！3分钟搞定全家衣服的挂烫机」。正文以「育儿好物」角度切入，强调省时省力。配家庭场景温馨图片。"}],"tags":["宝妈人群","家庭场景","省时省力"],"duration":"40-45s","difficulty":"简单"},{"id":10,"title":"挂烫机的5个隐藏用法，99%的人不知道","hook":"你以为挂烫机只能熨衣服？这5个隐藏用法，能省你一大笔钱。","structure":"悬念开场(6s) → 5个用法逐个展示(25s) → 总结省钱(8s) → 互动引导(6s)","fullScript":"【0-6s 钩子】\n画面：挂烫机+各种物品的混剪预告。\n文案：「你家的挂烫机，其实是个万能神器。这5个用法，99%的人都不知道。」\n\n【6-31s 5个用法】\n画面：每换一个用法，字幕弹出编号。\n文案：「一、熨窗帘——不用拆下来，直接挂烫蒸汽一喷褶皱就没了。二、除沙发异味——喷点衣物香氛+蒸汽，跟新的一样。三、给毛绒玩具消毒——高温蒸汽比洗的还干净。四、快速除火锅味——冬天吃完火锅外套用蒸汽过一遍。五、婚纱/礼服急救——重要场合衣服皱了随时处理。」\n\n【31-39s 总结】\n画面：挂烫机+各种场景的蒙太奇。\n文案：「一个几十块的东西，能熨衣服、除味、消毒、急救……比干洗店一年省的钱多多了。」\n\n【39-45s 互动】\n画面：博主对镜头笑。\n文案：「你还知道什么隐藏用法？评论区告诉大家。点关注，下期更实用。」","platforms":["douyin","xiaohongshu","bilibili"],"variants":[{"platform":"douyin","text":"冷知识/隐藏用法类内容天然高互动。快节奏展示5个用法，每个3-5秒。结尾引导评论互动。"},{"platform":"xiaohongshu","text":"标题：「挂烫机的5个隐藏功能｜99%的人只知道熨衣服」。正文以清单体呈现5个用法，每个配步骤图。结尾问「你试过哪个？」引导评论。"},{"platform":"bilibili","text":"标题：「【生活小妙招】挂烫机居然还能干这些？」。每个用法详细展示，加入「之前/之后」对比。弹幕投票「你知道几个？」。"}],"tags":["冷知识","实用技巧","高互动"],"duration":"42-48s","difficulty":"简单"}]</script>
+
+<script>
+// ==================== LOAD DATA ====================
+var MOCK_SCRIPTS = JSON.parse(document.getElementById('mockData').textContent);
+var generatedScripts = [];
+var currentDetailId = null;
+
+// ==================== INIT ====================
+document.addEventListener('DOMContentLoaded', function() {
+  setupPlatformChips();
+});
+
+function setupPlatformChips() {
+  var chips = document.querySelectorAll('#platformChips .chip');
+  chips.forEach(function(chip) {
+    chip.addEventListener('click', function() {
+      var isAll = this.dataset.platform === 'all';
+      if (isAll) {
+        chips.forEach(function(c) { c.classList.remove('active'); });
+        this.classList.add('active');
+      } else {
+        document.querySelector('#platformChips .chip[data-platform="all"]').classList.remove('active');
+        this.classList.toggle('active');
+        var anyActive = document.querySelectorAll('#platformChips .chip.active').length;
+        if (!anyActive) {
+          document.querySelector('#platformChips .chip[data-platform="all"]').classList.add('active');
+        }
+      }
+    });
+  });
+}
+
+// ==================== GENERATION ====================
+function startGeneration() {
+  var productName = document.getElementById('productName').value.trim();
+  if (!productName) {
+    showToast('请先填写产品或选题名称', '');
+    document.getElementById('productName').focus();
+    return;
+  }
+
+  var genOverlay = document.getElementById('generatingOverlay');
+  var resultsSection = document.getElementById('resultsSection');
+  var generateBtn = document.getElementById('generateBtn');
+
+  resultsSection.classList.remove('visible');
+  genOverlay.classList.add('visible');
+  generateBtn.disabled = true;
+  genOverlay.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  for (var i = 0; i < 4; i++) {
+    var stepEl = document.getElementById('genStep' + i);
+    stepEl.classList.remove('done', 'active');
+    stepEl.querySelector('.gen-step-icon').textContent = '○';
+  }
+  document.getElementById('genStep0').classList.add('active');
+  document.getElementById('genStep0').querySelector('.gen-step-icon').textContent = '⏳';
+
+  var stepIndex = 0;
+  var stepInterval = setInterval(function() {
+    var currentEl = document.getElementById('genStep' + stepIndex);
+    currentEl.classList.remove('active');
+    currentEl.classList.add('done');
+    currentEl.querySelector('.gen-step-icon').textContent = '✅';
+    stepIndex++;
+    if (stepIndex < 4) {
+      var nextEl = document.getElementById('genStep' + stepIndex);
+      nextEl.classList.add('active');
+      nextEl.querySelector('.gen-step-icon').textContent = '⏳';
+    } else {
+      clearInterval(stepInterval);
+    }
+  }, 600);
+
+  setTimeout(function() {
+    clearInterval(stepInterval);
+    for (var j = 0; j < 4; j++) {
+      var el = document.getElementById('genStep' + j);
+      el.classList.remove('active');
+      el.classList.add('done');
+      el.querySelector('.gen-step-icon').textContent = '✅';
+    }
+    setTimeout(function() {
+      genOverlay.classList.remove('visible');
+      generatedScripts = MOCK_SCRIPTS.slice();
+      renderResults();
+      generateBtn.disabled = false;
+      showToast('✅ 已生成 10 条视频脚本', 'success');
+    }, 500);
+  }, 2800);
+}
+
+// ==================== RENDER ====================
+function renderResults() {
+  var productName = document.getElementById('productName').value.trim() || '便携挂烫机';
+  var resultsSection = document.getElementById('resultsSection');
+  resultsSection.classList.add('visible');
+
+  document.getElementById('resultsSubtitle').textContent =
+    '产品「' + productName + '」共生成 ' + generatedScripts.length + ' 条方案';
+
+  var platformSet = {};
+  var totalDur = 0;
+  generatedScripts.forEach(function(s) {
+    s.platforms.forEach(function(p) { platformSet[p] = true; });
+    totalDur += parseInt(s.duration) || 40;
+  });
+  var platformCount = Object.keys(platformSet).length;
+  var avgDur = Math.round(totalDur / generatedScripts.length);
+
+  document.getElementById('resultsStats').innerHTML =
+    '<div class="stat-card"><div class="stat-icon purple">📋</div><div><div class="stat-value">' + generatedScripts.length + '</div><div class="stat-label">视频脚本</div></div></div>' +
+    '<div class="stat-card"><div class="stat-icon green">🎯</div><div><div class="stat-value">' + platformCount + '</div><div class="stat-label">适配平台</div></div></div>' +
+    '<div class="stat-card"><div class="stat-icon amber">⏱️</div><div><div class="stat-value">' + avgDur + 's</div><div class="stat-label">平均时长</div></div></div>';
+
+  var gridHtml = '';
+  generatedScripts.forEach(function(s) {
+    var platformTags = '';
+    if (s.platforms.length >= 3) {
+      platformTags = '<span class="script-platform-tag all">全平台</span>';
+    } else {
+      s.platforms.forEach(function(p) {
+        if (p === 'douyin') platformTags += '<span class="script-platform-tag douyin">抖音</span>';
+        else if (p === 'xiaohongshu') platformTags += '<span class="script-platform-tag xiaohongshu">小红书</span>';
+        else platformTags += '<span class="script-platform-tag bilibili">B站</span>';
+      });
+    }
+    gridHtml +=
+      '<div class="script-card" onclick="openDetail(' + s.id + ')">' +
+        '<div class="script-card-header">' +
+          '<span class="script-number">脚本 #' + s.id + '</span>' +
+          '<div class="script-platforms">' + platformTags + '</div>' +
+        '</div>' +
+        '<h4>' + esc(s.title) + '</h4>' +
+        '<p class="script-hook">' + esc(s.hook) + '</p>' +
+        '<div class="script-meta">' +
+          '<span class="script-meta-item">⏱ ' + esc(s.duration) + '</span>' +
+          '<span class="script-meta-item">📊 ' + esc(s.difficulty) + '</span>' +
+          '<span class="script-meta-item">🏷 ' + s.tags.length + '个标签</span>' +
+        '</div>' +
+        '<div class="script-expand">→</div>' +
+      '</div>';
+  });
+  document.getElementById('scriptsGrid').innerHTML = gridHtml;
+
+  requestAnimationFrame(function() {
+    requestAnimationFrame(function() {
+      document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+}
+
+function esc(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ==================== DETAIL PANEL ====================
+function openDetail(id) {
+  var script = null;
+  for (var i = 0; i < generatedScripts.length; i++) {
+    if (generatedScripts[i].id === id) { script = generatedScripts[i]; break; }
+  }
+  if (!script) return;
+  currentDetailId = id;
+
+  var labels = { douyin: '🎵 抖音', xiaohongshu: '📕 小红书', bilibili: '📺 B站' };
+  var cls = { douyin: 'douyin', xiaohongshu: 'xiaohongshu', bilibili: 'bilibili' };
+
+  var platformTagsHtml = '';
+  script.platforms.forEach(function(p) {
+    platformTagsHtml += '<span class="script-platform-tag ' + cls[p] + '">' + labels[p] + '</span>';
+  });
+
+  var variantsHtml = '';
+  if (script.variants && script.variants.length) {
+    variantsHtml += '<div class="detail-section"><h4>🔄 平台适配版本</h4>';
+    script.variants.forEach(function(v) {
+      variantsHtml +=
+        '<div class="detail-variant">' +
+          '<div class="detail-variant-header">' +
+            '<span class="script-platform-tag ' + cls[v.platform] + '">' + labels[v.platform] + '</span>' +
+            '<span style="font-size:.78rem;font-weight:550">适配建议</span>' +
+          '</div>' +
+          '<div class="detail-variant-text">' + esc(v.text) + '</div>' +
+        '</div>';
+    });
+    variantsHtml += '</div>';
+  }
+
+  var tagsHtml = '';
+  script.tags.forEach(function(t) {
+    tagsHtml += '<span class="detail-tag">' + esc(t) + '</span>';
+  });
+  tagsHtml += '<span class="detail-tag">⏱ ' + esc(script.duration) + '</span>';
+  tagsHtml += '<span class="detail-tag">📊 ' + esc(script.difficulty) + '</span>';
+
+  document.getElementById('detailPanel').innerHTML =
+    '<button class="detail-close" onclick="closeDetail()">✕</button>' +
+    '<div class="detail-number">脚本 #' + script.id + '</div>' +
+    '<div class="detail-platforms">' + platformTagsHtml + '</div>' +
+    '<h2 class="detail-title">' + esc(script.title) + '</h2>' +
+    '<div class="detail-section"><h4>🎣 开场钩子</h4><div class="detail-text">' + esc(script.hook) + '</div></div>' +
+    '<div class="detail-section"><h4>📐 内容结构</h4><div class="detail-text">' + esc(script.structure) + '</div></div>' +
+    '<div class="detail-section"><h4>📝 完整脚本</h4><div class="detail-text" style="white-space:pre-line">' + esc(script.fullScript) + '</div></div>' +
+    variantsHtml +
+    '<div class="detail-section"><h4>🏷 标签</h4><div class="detail-tags">' + tagsHtml + '</div></div>';
+
+  document.getElementById('detailOverlay').classList.add('visible');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDetail() {
+  document.getElementById('detailOverlay').classList.remove('visible');
+  document.body.style.overflow = '';
+  currentDetailId = null;
+}
+
+document.getElementById('detailOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeDetail();
+});
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape' && currentDetailId !== null) closeDetail();
+});
+
+// ==================== ACTIONS ====================
+function regenerate() {
+  document.getElementById('resultsSection').classList.remove('visible');
+  document.getElementById('generatingOverlay').classList.remove('visible');
+  generatedScripts = [];
+  showToast('已清除生成结果，可以重新开始', '');
+}
+
+function exportAll() {
+  if (!generatedScripts.length) return;
+  var productName = document.getElementById('productName').value || '未命名';
+  var sep = Array(42).join('═');
+  var text = sep + '\n  ContentLoop AI — 内容方案导出\n  产品：' + productName + '\n  日期：' + new Date().toLocaleDateString('zh-CN') + '\n' + sep + '\n\n';
+  generatedScripts.forEach(function(s) {
+    text += '【脚本 #' + s.id + '】' + s.title + '\n';
+    text += '平台：' + s.platforms.join(' / ') + ' | 时长：' + s.duration + ' | 难度：' + s.difficulty + '\n';
+    text += '钩子：' + s.hook + '\n';
+    text += '结构：' + s.structure + '\n';
+    text += '标签：' + s.tags.join('、') + '\n';
+    text += '───\n' + s.fullScript + '\n';
+    if (s.variants && s.variants.length) {
+      text += '─── 平台适配 ───\n';
+      s.variants.forEach(function(v) { text += '[' + v.platform + '] ' + v.text + '\n'; });
+    }
+    text += '\n\n';
+  });
+  var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'ContentLoop_' + productName + '_' + Date.now() + '.txt';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📥 导出成功', 'success');
+}
+
+function showHistory() {
+  if (!generatedScripts.length) {
+    showToast('还没有生成记录，先创建你的第一个项目吧', '');
+    return;
+  }
+  showToast('📋 当前项目：' + generatedScripts.length + '条脚本', 'success');
+}
+
+function showToast(message, type) {
+  var container = document.getElementById('toastContainer');
+  var toast = document.createElement('div');
+  toast.className = 'toast' + (type ? ' ' + type : '');
+  toast.innerHTML = '<span>' + (type === 'success' ? '✅' : '💡') + '</span> ' + message;
+  container.appendChild(toast);
+  setTimeout(function() {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateX(20px)';
+    toast.style.transition = 'all .2s ease';
+    setTimeout(function() { toast.remove(); }, 200);
+  }, 2500);
+}
+</script>
+</body>
+</html>
